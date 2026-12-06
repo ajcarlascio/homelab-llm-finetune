@@ -1,0 +1,52 @@
+[project]
+name = "homelab-llm-finetune"
+version = "0.1.0"
+description = "Fine-tune a small open model to classify banking intents, serve it from a homelab CPU, and measure it against Claude."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Anthony Carlascio" }]
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=2.17,<3",
+    "httpx>=0.28",
+]
+
+[project.optional-dependencies]
+# Only needed where you train. On Kaggle, keep the preinstalled torch: pip leaves it alone
+# because it already satisfies this range. For Pascal GPUs, see docs/hardware.md.
+train = [
+    "accelerate>=1.16",
+    "datasets>=5.2",
+    "peft>=0.22",
+    "torch>=2.6",
+    "transformers>=5.26",
+    "trl>=1.19",
+]
+
+[project.scripts]
+llmft = "llmft.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "ruff>=0.17",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "llmft"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]

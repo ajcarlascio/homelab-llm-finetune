@@ -1,0 +1,75 @@
+# llama.cpp's llama-server for the intent classifier: CPU only, and off unless you ask for it.
+#
+# Standalone, from this folder:
+#   cp .env.example .env    # then fill it in
+#   docker compose --profile llm up -d
+#
+# In a homelab compose repo, copy the service, network and secret into your own file. It
+# follows the usual hardening: a pinned image, no Linux capabilities, a read-only filesystem,
+# a port published on the LAN address only, CPU and memory limits, and a profile.
+
+x-hardened-nocap: &hardened-nocap
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  restart: unless-stopped
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+networks:
+  # The server needs no internet. If only containers on this host call it, you can make this
+  # network internal and drop the published port.
+  llmnet:
+    driver: bridge
+
+secrets:
+  llm_api_key:
+    file: ${LLM_API_KEY_FILE}
+
+services:
+  llm-intent:
+    image: ghcr.io/ggml-org/llama.cpp:server-b12949
+    profiles: ["llm"]
+    user: "${PUID}:${PGID}"
+    command:
+      - --model
+      - /models/${LLM_MODEL_FILE}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8080"
+      # Context is shared by the slots: 2 slots of 2,048 tokens each. The zero-shot prompt,
+      # with all 77 intents listed, is under 1,000 tokens.
+      - --ctx-size
+      - "4096"
+      - --parallel
+      - "2"
+      - --threads
+      - "${LLM_THREADS}"
+      - --no-webui
+      # Every endpoint but /health needs this key.
+      - --api-key-file
+      - /run/secrets/llm_api_key
+    volumes:
+      - ${LLM_MODELS_DIR}:/models:ro
+    secrets:
+      - llm_api_key
+    ports:
+      # The LAN address only: not 0.0.0.0, which would also publish it on every other
+      # interface (a VPN or tailnet, say).
+      - ${LAN_IP}:${LLM_PORT}:8080
+    networks:
+      - llmnet
+    read_only: true
+    tmpfs:
+      - /tmp
+    cpus: ${LLM_CPUS}
+    mem_limit: 2g
+    pids_limit: 256
+    <<: [*hardened-nocap, *logging]
