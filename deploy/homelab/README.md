@@ -26,8 +26,10 @@ openssl rand -hex 32 > /srv/secrets/llm_api_key
 chmod 600 /srv/secrets/llm_api_key
 ```
 
-If your homelab keeps secrets in a vault (Ansible Vault, SOPS), keep this key there too and
-render it to the file, like your other secrets.
+If your homelab keeps secrets in a vault (Ansible Vault, SOPS), keep this key there too. If it
+renders secrets into the Compose `.env` file rather than into files, skip the key file:
+llama-server also reads its key from the `LLAMA_API_KEY` environment variable, so set that on
+the service and drop the `--api-key-file` lines and the secret.
 
 ## 3. Start it
 
@@ -58,6 +60,13 @@ transcoding, no backups), and say so when you report numbers.
   measure. With an Ampere card such as an RTX A1000, switch to the `server-cuda` image and add
   `--n-gpu-layers 99`.
 - **Threads.** Start with 2 threads and 2 CPUs. Try 4 if the host is idle, and compare p50
-  latency, not just throughput.
+  latency, not just throughput. If the host also runs your DNS, keep the limit: slow name
+  lookups are noticed faster than a slow classifier.
+- **On a laptop.** Check that closing the lid doesn't suspend it (`HandleLidSwitch=ignore` in
+  systemd-logind), that it stays on AC power, and that it isn't throttling for heat during a
+  long benchmark.
+- **Memory.** The server needs about 1.5 GB with the settings above. On a small host, check
+  the headroom first with `free -h`; `--ctx-size 2048` halves the context memory if you need
+  room.
 - **GitOps.** If your homelab deploys its compose files from a repo, add the service there
   behind the `llm` profile, then turn it on by adding `llm` to `COMPOSE_PROFILES`.

@@ -16,7 +16,7 @@ networks, transformers and fine-tuning from scratch) come first, and make this m
 
 ## M1: Serve the untuned model on the homelab (week 17)
 
-- [ ] Follow [deploy/homelab/README.md](deploy/homelab/README.md) with `Qwen3-0.6B-Q8_0.gguf`
+- [ ] Follow [deploy/homelab/README.md](deploy/homelab/README.md) on the laptop node, with `Qwen3-0.6B-Q8_0.gguf`
       from ggml-org.
 - [ ] `uv run llmft bench --style zero-shot --model qwen3-0.6b-zero-shot-q8_0 ...` on 200
       validation messages, then on the test set.
